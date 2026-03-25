@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Hash Code Generator</title>
+
+<style>
+    body {
+        font-family: Arial;
+        transition: 0.3s;
+        background: #f4f4f4;
+        color: #000;
+        text-align: center;
+        padding: 20px;
+    }
+
+    .dark {
+        background: #121212;
+        color: #fff;
+    }
+
+    .container {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        width: 450px;
+        margin: auto;
+        box-shadow: 0 0 10px gray;
+    }
+
+    .dark .container {
+        background: #1e1e1e;
+    }
+
+    textarea, input, select, button {
+        width: 100%;
+        padding: 10px;
+        margin: 8px 0;
+    }
+
+    #output {
+        background: #eee;
+        padding: 10px;
+        word-wrap: break-word;
+    }
+
+    .dark #output {
+        background: #333;
+    }
+</style>
+</head>
+
+<body>
+
+<button onclick="toggleDarkMode()">🌙 Toggle Dark Mode</button>
+
+<div class="container">
+
+<h2>🔐 Hash Code Generator</h2>
+
+<textarea id="message" placeholder="Enter message"></textarea>
+
+<input type="file" id="fileInput">
+
+<select id="algorithm">
+    <option value="SHA-256">SHA-256</option>
+    <option value="SHA-1">SHA-1</option>
+</select>
+
+<button onclick="generateHash()">Generate Hash</button>
+
+<div id="output"></div>
+
+<button onclick="copyHash()">📋 Copy Hash</button>
+
+<p id="info"></p>
+
+<hr>
+
+<h3>🔑 Compare Hash</h3>
+
+<input type="text" id="compareInput" placeholder="Enter hash to compare">
+<button onclick="compareHash()">Compare</button>
+
+<p id="result"></p>
+
+</div>
+
+<script>
+
+let currentHash = "";
+
+function toggleDarkMode() {
+    document.body.classList.toggle("dark");
+}
+
+async function generateHash() {
+    const algo = document.getElementById("algorithm").value;
+    const message = document.getElementById("message").value;
+    const file = document.getElementById("fileInput").files[0];
+
+    let data;
+
+    const startTime = performance.now();
+
+    if (file) {
+        const buffer = await file.arrayBuffer();
+        data = buffer;
+    } else if (message) {
+        const encoder = new TextEncoder();
+        data = encoder.encode(message);
+    } else {
+        alert("Enter message or select file!");
+        return;
+    }
+
+    const hashBuffer = await crypto.subtle.digest(algo, data);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    currentHash = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+
+    const endTime = performance.now();
+
+    document.getElementById("output").innerText = currentHash;
+
+    document.getElementById("info").innerText =
+        "Length: " + currentHash.length +
+        " | Time: " + (endTime - startTime).toFixed(2) + " ms";
+}
+
+function copyHash() {
+    if (!currentHash) return alert("No hash to copy!");
+    navigator.clipboard.writeText(currentHash);
+    alert("Hash copied!");
+}
+
+function compareHash() {
+    const input = document.getElementById("compareInput").value;
+
+    if (!input || !currentHash) {
+        alert("Generate and enter hash first!");
+        return;
+    }
+
+    if (input === currentHash) {
+        document.getElementById("result").innerText = "✅ Match! Integrity Verified";
+        document.getElementById("result").style.color = "green";
+    } else {
+        document.getElementById("result").innerText = "❌ Not Match! Data Changed";
+        document.getElementById("result").style.color = "red";
+    }
+}
+
+</script>
+
+</body>
+</html>
